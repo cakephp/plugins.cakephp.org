@@ -1067,16 +1067,16 @@
         },
         {
             "name": "josbeir/cakephp-interact",
-            "version": "0.2.2",
+            "version": "0.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/josbeir/cakephp-interact.git",
-                "reference": "d22b7f1962eddeb37611e9766d382a102a17c184"
+                "reference": "73d9024e5e7feff3de8e0cea91dbefd3e6af1991"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/josbeir/cakephp-interact/zipball/d22b7f1962eddeb37611e9766d382a102a17c184",
-                "reference": "d22b7f1962eddeb37611e9766d382a102a17c184",
+                "url": "https://api.github.com/repos/josbeir/cakephp-interact/zipball/73d9024e5e7feff3de8e0cea91dbefd3e6af1991",
+                "reference": "73d9024e5e7feff3de8e0cea91dbefd3e6af1991",
                 "shasum": ""
             },
             "require": {
@@ -1118,9 +1118,9 @@
             "description": "Reactive server-rendered PHP islands for CakePHP.",
             "support": {
                 "issues": "https://github.com/josbeir/cakephp-interact/issues",
-                "source": "https://github.com/josbeir/cakephp-interact/tree/0.2.2"
+                "source": "https://github.com/josbeir/cakephp-interact/tree/0.2.3"
             },
-            "time": "2026-11-14T19:06:44+00:00"
+            "time": "2026-11-25T09:04:30+00:00"
         },
         {
             "name": "josbeir/cakephp-vite",
