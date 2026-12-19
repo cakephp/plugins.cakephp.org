@@ -29,6 +29,10 @@ class AdminPlugin extends BasePlugin
                 'controller' => 'FeaturedPlugins',
                 'action' => 'index',
             ], 'admin:featured');
+            $builder->get('/core-branches', [
+                'controller' => 'CoreBranches',
+                'action' => 'index',
+            ], 'admin:core-branches');
         });
     }
 }

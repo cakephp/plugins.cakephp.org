@@ -8,6 +8,7 @@ use Cake\Http\Client;
 use Cake\Http\Client\Response;
 use Cake\TestSuite\TestCase;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Shared request settings never leak a login token into another request.
@@ -66,5 +67,23 @@ class GithubApiServiceTest extends TestCase
         $client->expects($this->never())->method('get');
         $this->expectException(InvalidArgumentException::class);
         new GithubApiService($client, 'application-token')->get('https://example.com/users');
+    }
+
+    /**
+     * GraphQL posts JSON with the application token and refuses to run anonymously.
+     */
+    public function testGraphqlRequiresApplicationToken(): void
+    {
+        $response = new Response(['HTTP/1.1 200 OK'], '{}');
+        $client = $this->createMock(Client::class);
+        $client->expects($this->once())->method('post')->with('https://api.github.com/graphql', [
+            'query' => '{ viewer { login } }',
+            'variables' => (object)[],
+        ], $this->callback(static fn(array $options): bool => $options['type'] === 'json'
+            && $options['headers']['Authorization'] === 'Bearer app-token'))->willReturn($response);
+        $this->assertSame($response, new GithubApiService($client, 'app-token')->graphql('{ viewer { login } }'));
+
+        $this->expectException(RuntimeException::class);
+        new GithubApiService($this->createStub(Client::class))->graphql('{ viewer { login } }');
     }
 }

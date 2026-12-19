@@ -47,6 +47,9 @@ class AdminControllerTest extends TestCase
         $this->get('/admin/featured-plugins');
         $this->assertResponseOk();
         $this->assertResponseContains('markstory/asset_compress');
+        $this->get('/admin/core-branches');
+        $this->assertResponseOk();
+        $this->assertResponseContains('Loading branch status from GitHub');
     }
 
     /**
