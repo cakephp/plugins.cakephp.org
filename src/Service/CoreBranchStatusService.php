@@ -105,7 +105,7 @@ class CoreBranchStatusService
                     }
                 }
             }
-            $repositories[$repository] = array_combine(array_map('strval', array_keys($extra)), $extra);
+            $repositories[$repository] = array_combine(array_map(strval(...), array_keys($extra)), $extra);
         }
 
         return $repositories;
@@ -152,7 +152,7 @@ class CoreBranchStatusService
             $previous = null;
             foreach ($refs as $name => $ref) {
                 $refs[$name]['compareTo'] = $previous;
-                $previous = (string)$name;
+                $previous = $name;
             }
             // Configured branches override a discovered comparison, or follow the version branches.
             foreach ($config[$repository] as $name => $compareTo) {
