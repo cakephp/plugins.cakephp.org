@@ -6,6 +6,7 @@ namespace App\Service;
 use Cake\Http\Client;
 use Cake\Http\Client\Response;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Shares GitHub request defaults without retaining a user's OAuth token.
@@ -31,6 +32,40 @@ class GithubApiService
         if (!str_starts_with($path, '/') || str_starts_with($path, '//')) {
             throw new InvalidArgumentException('GitHub API requests require a relative path starting with one slash.');
         }
+
+        return $this->client->get('https://api.github.com' . $path, $query, [
+            'timeout' => 3,
+            'headers' => $this->headers($token),
+        ]);
+    }
+
+    /**
+     * GitHub only serves GraphQL to authenticated clients.
+     *
+     * @param string $query GraphQL document.
+     * @param array<string, mixed> $variables
+     */
+    public function graphql(string $query, array $variables = [], int $timeout = 10): Response
+    {
+        if ($this->token === '') {
+            throw new RuntimeException('The GitHub GraphQL API requires GITHUB_API_TOKEN.');
+        }
+
+        return $this->client->post('https://api.github.com/graphql', [
+            'query' => $query,
+            'variables' => (object)$variables,
+        ], [
+            'type' => 'json',
+            'timeout' => $timeout,
+            'headers' => $this->headers(),
+        ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function headers(?string $token = null): array
+    {
         $headers = [
             'Accept' => 'application/vnd.github+json',
             'User-Agent' => 'plugins.cakephp.org',
@@ -41,9 +76,6 @@ class GithubApiService
             $headers['Authorization'] = 'Bearer ' . $token;
         }
 
-        return $this->client->get('https://api.github.com' . $path, $query, [
-            'timeout' => 3,
-            'headers' => $headers,
-        ]);
+        return $headers;
     }
 }

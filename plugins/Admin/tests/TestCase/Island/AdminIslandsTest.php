@@ -4,10 +4,14 @@ declare(strict_types=1);
 namespace Admin\Test\TestCase\Island;
 
 use App\Application;
+use App\Model\Enum\CiStatus;
 use App\Model\Enum\UserRole;
 use App\Model\Table\FeaturedPluginsTable;
 use App\Model\Table\PackagesTable;
 use App\Model\Table\UsersTable;
+use App\Service\CoreBranchStatus;
+use App\Service\CoreBranchStatusService;
+use App\Service\CoreRepositoryStatus;
 use Authentication\Identity;
 use Authorization\Exception\ForbiddenException;
 use Authorization\Exception\MissingIdentityException;
@@ -211,5 +215,43 @@ class AdminIslandsTest extends TestCase
         $this->testIsland('Admin.FeaturedPluginEditor', ['entryId' => 1], request: $request)
             ->set('draft.enabled', false)->call('save')->assertDispatched('featured-plugin-saved');
         $this->assertFalse($table->get(1)->enabled);
+    }
+
+    /**
+     * Branch snapshots render per repository and refresh bypasses the cache.
+     */
+    public function testCoreBranches(): void
+    {
+        $service = $this->createMock(CoreBranchStatusService::class);
+        $service->expects($this->exactly(2))->method('statuses')->willReturnCallback(static fn(bool $refresh): array => [
+            new CoreRepositoryStatus('cakephp/debug_kit', '5.x', [
+                new CoreBranchStatus('cakephp/debug_kit', '5.x', null, CiStatus::Passing, 'aaaaaaa1'),
+                new CoreBranchStatus('cakephp/debug_kit', '6.x', '5.next', CiStatus::Failing, 'bbbbbbb2', ahead: 3, behind: $refresh ? 11 : 4),
+            ]),
+            new CoreRepositoryStatus('cakephp/bake', '3.x', [
+                new CoreBranchStatus('cakephp/bake', '4.x', '3.x', error: 'Could not compare with "3.x".'),
+            ]),
+            new CoreRepositoryStatus('cakephp/gone', error: 'Repository not found.'),
+        ]);
+        $this->mockService(CoreBranchStatusService::class, static fn(): CoreBranchStatusService => $service);
+        $island = $this->testIsland('Admin.CoreBranches', request: $this->adminRequest())
+            ->assertSee('cakephp/debug_kit')->assertSee('Failing')->assertSee('Passing')
+            ->assertSee('https://github.com/cakephp/debug_kit/compare/6.x...5.next')
+            ->assertSee('Could not compare with "3.x".')->assertSee('Repository not found.')->assertSee('default');
+        $this->assertMatchesRegularExpression('#>4</a>#', $island->result()->html);
+        $html = $island->call('refresh')->result()->html;
+        $this->assertMatchesRegularExpression('#>11</a>#', $html);
+        $this->assertStringContainsString('aria-label="11 behind and 3 ahead of 5.next"', $html);
+        $this->assertStringContainsString('style="width: 100%"', $html);
+        $this->assertStringContainsString('style="width: 55.8%"', $html);
+    }
+
+    /**
+     * Branch status is admin-only like the rest of the backend.
+     */
+    public function testCoreBranchesRequireAdmin(): void
+    {
+        $this->expectException(ForbiddenException::class);
+        $this->testIsland('Admin.CoreBranches', request: $this->adminRequest(2));
     }
 }

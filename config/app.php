@@ -102,6 +102,32 @@ return [
         'apiToken' => env('GITHUB_API_TOKEN'),
     ],
 
+    /*
+     * CakePHP core repositories shown in the admin backend (/admin/core-branches).
+     * Every major `N.x` and minor `N.next` branch is discovered and compared against the branch
+     * before it in merge-up order (4.x → 4.next → 5.x → 5.next → 6.x).
+     * Map a repository to `branch => compareTo|null` to add further branches or override a comparison,
+     * e.g. `'cakephp/cakephp' => ['5.3.x' => '5.x']`.
+     * Everything is fetched with two GitHub GraphQL requests, which require GITHUB_API_TOKEN.
+     */
+    'CoreBranches' => [
+        'cacheDuration' => 300,
+        'repositories' => [
+            'cakephp/app',
+            'cakephp/authentication',
+            'cakephp/authorization',
+            'cakephp/bake',
+            'cakephp/cakephp',
+            'cakephp/chronos',
+            'cakephp/debug_kit',
+            'cakephp/elastic-search',
+            'cakephp/migrations',
+            'cakephp/plugin-installer',
+            'cakephp/queue',
+            'cakephp/twig-view',
+        ],
+    ],
+
     'Packages' => [
         // Minor releases per stable major; null marks an upcoming development major.
         // Promote a major by replacing null with its released minors, e.g. 6 => [0].
