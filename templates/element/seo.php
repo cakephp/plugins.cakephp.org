@@ -1,7 +1,5 @@
 <?php
 /** @var \App\View\AppView $this */
-use App\View\Helper\SeoHelper;
-
 $seo = $this->Seo->metadata();
 $siteUrl = $this->Url->build(['_name' => 'plugin:index'], ['fullBase' => true]);
 $schema = [
@@ -28,7 +26,7 @@ $schema = [
 ?>
 <title><?= h($seo['title']) ?></title>
 <meta name="description" content="<?= h($seo['description']) ?>">
-<link rel="canonical" href="<?= h($seo['url']) ?>" data-filter-query-keys="<?= h(json_encode(SeoHelper::FILTER_QUERY_KEYS, JSON_THROW_ON_ERROR)) ?>">
+<link rel="canonical" href="<?= h($seo['url']) ?>">
 <?php if ($seo['robots'] !== null) : ?>
     <meta name="robots" content="<?= h($seo['robots']) ?>">
 <?php endif; ?>

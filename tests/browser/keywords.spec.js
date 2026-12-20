@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test'
 
-const rows = page => page.locator('[data-package-row]')
-const search = page => page.getByRole('searchbox', { name: 'Search plugins', exact: true })
-const keywordChip = page => page.getByRole('link', { name: 'Remove keyword filter: sass', exact: true })
+const rows = (page) => page.locator('[data-package-row]')
+const search = (page) => page.getByRole('searchbox', { name: 'Search plugins', exact: true })
+const keywordChip = (page) => page.getByRole('link', { name: 'Remove keyword filter: sass', exact: true })
 
 test('search finds keyword-only matches and exact filters do not match prefixes', async ({ page }) => {
     await page.goto('/')
@@ -16,19 +16,35 @@ test('search finds keyword-only matches and exact filters do not match prefixes'
 })
 
 test('modal keyword links preserve filters and update the catalogue without navigation', async ({ page }) => {
-    await page.goto('/?search=asset&category=asset-management&awesome=1&featured=1&sort=stars&direction=desc&cakephp_slugs[]=cakephp-5-4')
+    await page.goto(
+        '/?search=asset&category=asset-management&awesome=1&featured=1&sort=stars&direction=desc&cakephp_slugs[]=cakephp-5-4',
+    )
     await expect(rows(page)).toHaveCount(1)
-    await page.evaluate(() => { window.documentMarker = 'retained' })
-    await rows(page).getByRole('link', { name: /View .* details/ }).click()
+    await page.evaluate(() => {
+        window.documentMarker = 'retained'
+    })
+    await rows(page)
+        .getByRole('link', { name: /View .* details/ })
+        .click()
     const dialog = page.getByRole('dialog')
     const keywords = dialog.getByRole('region', { name: 'Keywords', exact: true })
-    await expect(keywords.getByRole('link', { name: 'sass', exact: true })).toHaveAttribute('href', '/?keyword=sass')
+    await expect(keywords.getByRole('link', { name: 'sass', exact: true })).toHaveAttribute(
+        'href',
+        '/?keyword=sass',
+    )
     await expect(keywords.getByRole('link', { name: 'cakephp', exact: true })).toHaveCount(0)
     await keywords.getByRole('link', { name: 'sass', exact: true }).click()
     await expect(dialog).not.toBeVisible()
     await expect(keywordChip(page)).toBeVisible()
     const params = new URL(page.url()).searchParams
-    for (const [key, value] of Object.entries({ keyword: 'sass', search: 'asset', category: 'asset-management', awesome: '1', featured: '1', sort: 'stars' })) {
+    for (const [key, value] of Object.entries({
+        keyword: 'sass',
+        search: 'asset',
+        category: 'asset-management',
+        awesome: '1',
+        featured: '1',
+        sort: 'stars',
+    })) {
         expect(params.get(key)).toBe(value)
     }
     await expect.poll(() => page.evaluate(() => window.documentMarker)).toBe('retained')
@@ -43,7 +59,10 @@ test('keyword URLs support history, reloads, form fields and reset', async ({ pa
     await expect(rows(page)).toHaveCount(21)
     await page.getByRole('link', { name: 'Last', exact: true }).click()
     await expect(page).toHaveURL(/page=2/)
-    await rows(page).filter({ hasText: 'markstory/asset_compress' }).getByRole('link', { name: /View .* details/ }).click()
+    await rows(page)
+        .filter({ hasText: 'markstory/asset_compress' })
+        .getByRole('link', { name: /View .* details/ })
+        .click()
     await page.getByRole('dialog').getByRole('link', { name: 'sass', exact: true }).click()
     await expect(keywordChip(page)).toBeVisible()
     await expect(page).not.toHaveURL(/page=2/)
@@ -62,14 +81,21 @@ test('keyword URLs support history, reloads, form fields and reset', async ({ pa
     await expect(page).toHaveURL(/sort=downloads/)
 })
 
-test('namespace modal selection retains its scope and standalone links open the directory', async ({ page }) => {
+test('namespace modal selection retains its scope and standalone links open the directory', async ({
+    page,
+}) => {
     await page.goto('/plugins/markstory')
-    await rows(page).getByRole('link', { name: /View .* details/ }).click()
+    await rows(page)
+        .getByRole('link', { name: /View .* details/ })
+        .click()
     await page.getByRole('dialog').getByRole('link', { name: 'sass', exact: true }).click()
     await expect(page).toHaveURL(/\/plugins\/markstory\?keyword=sass/)
     await expect(rows(page)).toHaveCount(1)
     await page.goto('/plugins/markstory/asset_compress')
-    await page.getByRole('region', { name: 'Keywords', exact: true }).getByRole('link', { name: 'sass', exact: true }).click()
+    await page
+        .getByRole('region', { name: 'Keywords', exact: true })
+        .getByRole('link', { name: 'sass', exact: true })
+        .click()
     await expect(page).toHaveURL(/\/\?keyword=sass/)
     await expect(keywordChip(page)).toBeVisible()
     await page.goto('/plugins/vendor/package-02')
@@ -82,9 +108,13 @@ test('keyword links support keyboard activation and fit both themes on narrow sc
         await page.goto('/plugins/markstory/asset_compress')
         const keywords = page.getByRole('region', { name: 'Keywords', exact: true })
         for (const theme of ['cakephp', 'cakephp-dark']) {
-            await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
+            await page.evaluate((theme) => {
+                document.documentElement.dataset.theme = theme
+            }, theme)
             await expect(keywords).toBeVisible()
-            expect(await keywords.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+            expect(await keywords.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+                true,
+            )
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
         }
         await keywords.getByRole('link', { name: 'sass', exact: true }).focus()

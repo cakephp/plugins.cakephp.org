@@ -35,7 +35,7 @@ $theme = $request->getCookie('theme') === 'cakephp-dark' ? 'cakephp-dark' : 'cak
         'attributes' => ['x-interact:asset' => 'reload', 'timestamp' => false],
     ]) ?>
     <?= $this->Vite->script([
-        'files' => ['resources/js/app.js'],
+        'files' => ['resources/ts/app.ts'],
         'block' => false,
         'attributes' => ['x-interact:asset' => 'reload', 'timestamp' => false],
     ]) ?>

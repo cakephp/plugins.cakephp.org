@@ -7,6 +7,7 @@ use App\Model\Enum\UserRole;
 use App\Model\Enum\UserStatus;
 use App\Model\Table\UsersTable;
 use App\Service\UserAccessService;
+use Cake\Datasource\Paging\SortField;
 use Cake\Http\Exception\BadRequestException;
 use DomainException;
 use Interact\Attribute\Action;
@@ -31,10 +32,25 @@ class UsersIsland extends AdminIsland
             'limit' => 20,
             'order' => [
                 'Users.username' => 'asc',
+                'Users.id' => 'asc',
+            ],
+            'sortableFields' => [
+                'username' => 'Users.username',
+                'email' => 'Users.email',
+                'role' => 'Users.role',
+                // Alphabetical status order puts Active (true) before Suspended (false).
+                'status' => new SortField('Users.is_active', SortField::DESC),
+                'created' => 'Users.created',
             ],
         ],
         url: [
             'page' => 'page',
+            'sort' => 'sort',
+            'direction' => 'direction',
+        ],
+        defaults: [
+            'sort' => 'username',
+            'direction' => 'asc',
         ],
     )]
     public PaginationState $paging;

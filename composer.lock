@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "09bbbfd9826c6cc598249ab1cd42b51e",
+    "content-hash": "a8212065bb1c51d91c9778481828784b",
     "packages": [
         {
             "name": "admad/cakephp-social-auth",
@@ -1067,16 +1067,16 @@
         },
         {
             "name": "josbeir/cakephp-interact",
-            "version": "0.2.3",
+            "version": "0.2.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/josbeir/cakephp-interact.git",
-                "reference": "73d9024e5e7feff3de8e0cea91dbefd3e6af1991"
+                "reference": "7694de49242bf4d1a98311d832ae61dc61a0cdc6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/josbeir/cakephp-interact/zipball/73d9024e5e7feff3de8e0cea91dbefd3e6af1991",
-                "reference": "73d9024e5e7feff3de8e0cea91dbefd3e6af1991",
+                "url": "https://api.github.com/repos/josbeir/cakephp-interact/zipball/7694de49242bf4d1a98311d832ae61dc61a0cdc6",
+                "reference": "7694de49242bf4d1a98311d832ae61dc61a0cdc6",
                 "shasum": ""
             },
             "require": {
@@ -1118,9 +1118,10 @@
             "description": "Reactive server-rendered PHP islands for CakePHP.",
             "support": {
                 "issues": "https://github.com/josbeir/cakephp-interact/issues",
-                "source": "https://github.com/josbeir/cakephp-interact/tree/0.2.3"
+                "source": "https://github.com/josbeir/cakephp-interact/tree/0.2.4"
             },
-            "time": "2026-11-25T09:04:30+00:00"
+            "time": "2026-12-20T11:45:00+00:00",
+            "published-time": "2026-12-20T11:47:10+00:00"
         },
         {
             "name": "josbeir/cakephp-vite",

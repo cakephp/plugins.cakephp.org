@@ -1,27 +1,32 @@
 import { test, expect } from '@playwright/test'
 
 const pageErrors = new WeakMap()
-const search = page => page.getByRole('searchbox', { name: 'Search plugins', exact: true })
-const featured = page => page.locator('[data-package-row][data-community-pick]')
-const rows = page => page.locator('[data-package-row]')
-const retained = page => expect.poll(() => page.evaluate(() => window.documentMarker)).toBe('retained')
+const search = (page) => page.getByRole('searchbox', { name: 'Search plugins', exact: true })
+const featured = (page) => page.locator('[data-package-row][data-community-pick]')
+const rows = (page) => page.locator('[data-package-row]')
+const retained = (page) => expect.poll(() => page.evaluate(() => window.documentMarker)).toBe('retained')
 const chooseSort = async (page, label) => {
     await page.getByLabel('Sort plugins', { exact: true }).click()
     await page.locator('.sort-options').getByRole('link', { name: label, exact: true }).click()
 }
 const chooseCategory = async (page, label) => {
     await page.locator('#catalogue-categories > summary').click()
-    await page.getByRole('group', { name: 'Plugin categories', exact: true }).getByRole('link', { name: label }).click()
+    await page
+        .getByRole('group', { name: 'Plugin categories', exact: true })
+        .getByRole('link', { name: label })
+        .click()
 }
 
 test.beforeEach(async ({ page }) => {
     const errors = []
     pageErrors.set(page, errors)
-    page.on('pageerror', error => errors.push(error.message))
+    page.on('pageerror', (error) => errors.push(error.message))
     await page.goto('/')
     await page.waitForFunction(() => !!window.Alpine?.store('interactNavigation'))
     await expect(search(page)).toBeVisible()
-    await page.evaluate(() => { window.documentMarker = 'retained' })
+    await page.evaluate(() => {
+        window.documentMarker = 'retained'
+    })
 })
 
 test.afterEach(async ({ page }) => {
@@ -31,11 +36,13 @@ test.afterEach(async ({ page }) => {
 test('ecosystem snapshot stays global while the catalogue is filtered', async ({ page }) => {
     const snapshot = page.getByRole('region', { name: 'Ecosystem snapshot', exact: true })
     const initialText = await snapshot.textContent()
-    await snapshot.evaluate(element => { element.snapshotMarker = 'retained' })
+    await snapshot.evaluate((element) => {
+        element.snapshotMarker = 'retained'
+    })
     await search(page).fill('users')
     await expect(rows(page)).toHaveCount(1)
     await expect(snapshot).toHaveText(initialText)
-    expect(await snapshot.evaluate(element => element.snapshotMarker)).toBe('retained')
+    expect(await snapshot.evaluate((element) => element.snapshotMarker)).toBe('retained')
 })
 
 test('ecosystem snapshot fits both themes on narrow and wide screens', async ({ page }) => {
@@ -43,9 +50,13 @@ test('ecosystem snapshot fits both themes on narrow and wide screens', async ({ 
     for (const width of [320, 390, 1280]) {
         await page.setViewportSize({ width, height: 844 })
         for (const theme of ['cakephp', 'cakephp-dark']) {
-            await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
+            await page.evaluate((theme) => {
+                document.documentElement.dataset.theme = theme
+            }, theme)
             await snapshot.scrollIntoViewIfNeeded()
-            expect(await snapshot.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+            expect(await snapshot.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+                true,
+            )
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
             const footer = await page.locator('footer').boundingBox()
             expect(footer.x).toBe(0)
@@ -68,7 +79,10 @@ test('category and Awesome filters combine live and reset without losing sort', 
     await expect(page).toHaveURL(/sort=downloads/)
     await expect(page).toHaveURL(/category=asset-management/)
     await page.locator('#versions-cakephp_slugs > summary').click()
-    await page.getByRole('group', { name: 'CakePHP version', exact: true }).getByRole('button', { name: 'CakePHP 4.4' }).click()
+    await page
+        .getByRole('group', { name: 'CakePHP version', exact: true })
+        .getByRole('button', { name: 'CakePHP 4.4' })
+        .click()
     await expect(rows(page)).toHaveCount(0)
     await expect(page.getByText('No plugins found', { exact: true })).toBeVisible()
     await page.getByRole('link', { name: 'Reset filters', exact: true }).click()
@@ -93,12 +107,18 @@ test('category selection supports history, reloads and search fallback fields', 
     await expect(rows(page)).toContainText('cakedc/users')
     await page.reload()
     await expect(page.locator('.selected-category')).toHaveText('Authentication & Authorization ×')
-    await expect(page.locator('input[type="hidden"][name="category"]')).toHaveValue('authentication-authorization')
+    await expect(page.locator('input[type="hidden"][name="category"]')).toHaveValue(
+        'authentication-authorization',
+    )
 })
 
-test('category grid searches locally, supports keyboard dismissal and collapses on selection', async ({ page }) => {
+test('category grid searches locally, supports keyboard dismissal and collapses on selection', async ({
+    page,
+}) => {
     let updates = 0
-    page.on('request', request => { if (request.url().includes('/_interact/update')) updates++ })
+    page.on('request', (request) => {
+        if (request.url().includes('/_interact/update')) updates++
+    })
     const toggle = page.locator('#catalogue-categories > summary')
     await toggle.focus()
     await page.keyboard.press('Enter')
@@ -125,7 +145,9 @@ test('category grid searches locally, supports keyboard dismissal and collapses 
 })
 
 for (const width of [390, 1280]) {
-    test(`category dropdown overlays results and summarizes its selection at ${width}px`, async ({ page }) => {
+    test(`category dropdown overlays results and summarizes its selection at ${width}px`, async ({
+        page,
+    }) => {
         await page.setViewportSize({ width, height: 844 })
         const toggle = page.locator('#catalogue-categories > summary')
         const grid = page.getByRole('group', { name: 'Plugin categories', exact: true })
@@ -144,7 +166,10 @@ for (const width of [390, 1280]) {
         await expect(toggle).toContainText('Asset Management')
         await expect(grid).toBeHidden()
         await toggle.click()
-        await expect(grid.getByRole('link', { name: 'Asset Management' })).toHaveAttribute('aria-current', 'true')
+        await expect(grid.getByRole('link', { name: 'Asset Management' })).toHaveAttribute(
+            'aria-current',
+            'true',
+        )
         await page.locator('#versions-cakephp_slugs > summary').click()
         await expect(grid).toBeHidden()
         await retained(page)
@@ -186,7 +211,10 @@ test('details category links retain directory selections and close the dialog', 
     await expect(dialog.locator('.plugin-details')).toBeVisible()
     await expect(dialog.locator('.awesome-badge')).toHaveText('Awesome CakePHP')
     await expect(dialog.locator('.plugin-category-links a')).toHaveCount(2)
-    await expect(dialog.getByRole('link', { name: 'Awesome CakePHP', exact: true })).toHaveAttribute('href', 'https://github.com/FriendsOfCake/awesome-cakephp')
+    await expect(dialog.getByRole('link', { name: 'Awesome CakePHP', exact: true })).toHaveAttribute(
+        'href',
+        'https://github.com/FriendsOfCake/awesome-cakephp',
+    )
     await dialog.getByRole('link', { name: 'Asset Management', exact: true }).click()
     await expect(dialog).not.toBeVisible()
     await expect(page).toHaveURL(/category=asset-management/)
@@ -197,11 +225,16 @@ test('details category links retain directory selections and close the dialog', 
 })
 
 test('catalogue explains its JavaScript requirement', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
+    const context = await browser.newContext({
+        javaScriptEnabled: false,
+        viewport: { width: 390, height: 844 },
+    })
     try {
         const page = await context.newPage()
         await page.goto('/')
-        await expect(page.getByText('Enable JavaScript to search and browse plugins.', { exact: true })).toBeVisible()
+        await expect(
+            page.getByText('Enable JavaScript to search and browse plugins.', { exact: true }),
+        ).toBeVisible()
         await expect(page.locator('[data-catalogue-skeleton]')).toBeVisible()
     } finally {
         await context.close()
@@ -227,12 +260,16 @@ test('sorting, pagination, and history update results in place', async ({ page }
     await expect(page.getByRole('group', { name: 'CakePHP version', exact: true })).toBeVisible()
 })
 
-test('community picks keep normal ordering and a stable results position when filters reset', async ({ page }) => {
+test('community picks keep normal ordering and a stable results position when filters reset', async ({
+    page,
+}) => {
     await expect(page.locator('[data-featured-plugins]')).toHaveCount(0)
     await chooseSort(page, 'Downloads')
     await expect(featured(page)).toHaveCount(3)
     await expect(rows(page).first()).toContainText('dereuromark/cakephp-tools')
-    const resultsTop = await page.locator('#packages-index-content').evaluate(element => element.getBoundingClientRect().top + scrollY)
+    const resultsTop = await page
+        .locator('#packages-index-content')
+        .evaluate((element) => element.getBoundingClientRect().top + scrollY)
     await search(page).fill('asset')
     await expect(rows(page)).toHaveCount(1)
     await expect(featured(page)).toHaveCount(1)
@@ -240,11 +277,17 @@ test('community picks keep normal ordering and a stable results position when fi
     await expect(featured(page)).toHaveCount(3)
     await expect(rows(page)).toHaveCount(21)
     await expect(rows(page).first()).toContainText('dereuromark/cakephp-tools')
-    expect(await page.locator('#packages-index-content').evaluate(element => element.getBoundingClientRect().top + scrollY)).toBeCloseTo(resultsTop, 1)
+    expect(
+        await page
+            .locator('#packages-index-content')
+            .evaluate((element) => element.getBoundingClientRect().top + scrollY),
+    ).toBeCloseTo(resultsTop, 1)
     await retained(page)
 })
 
-test('community-pick filter combines with search and category, survives reload and supports history', async ({ page }) => {
+test('community-pick filter combines with search and category, survives reload and supports history', async ({
+    page,
+}) => {
     const toggle = page.getByRole('button', { name: 'Community picks', exact: true })
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
@@ -274,14 +317,18 @@ test('community picks fit both themes on mobile and desktop', async ({ page }) =
     for (const width of [320, 390, 1280]) {
         await page.setViewportSize({ width, height: 900 })
         for (const theme of ['cakephp', 'cakephp-dark']) {
-            await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme)
+            await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), theme)
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
             const row = rows(page).first()
             await expect(row.locator('.community-pick-badge')).toBeVisible()
             const bounds = await row.boundingBox()
             expect(bounds.x).toBeGreaterThanOrEqual(0)
             expect(bounds.x + bounds.width).toBeLessThanOrEqual(width)
-            await page.screenshot({ path: `tmp/community-picks-${theme}-${width}.png`, fullPage: true, animations: 'disabled' })
+            await page.screenshot({
+                path: `tmp/community-picks-${theme}-${width}.png`,
+                fullPage: true,
+                animations: 'disabled',
+            })
         }
     }
 })
@@ -311,7 +358,10 @@ test('version filters are live and clearing retains the selected sort', async ({
     await expect(rows(page)).toContainText('cakedc/users')
     await search(page).fill('users')
     await expect(page).toHaveURL(/search=users/)
-    await expect(cake.getByRole('button', { name: 'CakePHP 4.4', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(cake.getByRole('button', { name: 'CakePHP 4.4', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+    )
     await page.getByRole('link', { name: 'Reset filters', exact: true }).click()
     await expect(page).not.toHaveURL(/cakephp_slugs|search=|page=/)
     await expect(page).toHaveURL(/sort=downloads/)
@@ -321,6 +371,7 @@ test('version filters are live and clearing retains the selected sort', async ({
 })
 
 test('version exclusions cycle with keyboard support and survive history and reloads', async ({ page }) => {
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
     const cake = page.getByRole('group', { name: 'CakePHP version', exact: true })
     const php = page.getByRole('group', { name: 'PHP version', exact: true })
     const oldVersion = cake.getByRole('button', { name: 'CakePHP 4.4', exact: true })
@@ -332,7 +383,6 @@ test('version exclusions cycle with keyboard support and survive history and rel
     await expect(oldVersion).toHaveAttribute('data-filter-state', 'exclude')
     await expect(cake.locator('summary')).toContainText('Not CakePHP 4.4')
     await expect(page).toHaveURL(/exclude_cakephp_slugs/)
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow')
     await expect(rows(page).filter({ hasText: 'cakedc/users' })).toHaveCount(0)
     await retained(page)
     await page.goBack()
@@ -341,15 +391,25 @@ test('version exclusions cycle with keyboard support and survive history and rel
     await page.goForward()
     await expect(oldVersion).toHaveAttribute('data-filter-state', 'exclude')
     await page.reload()
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow')
     await expect(cake.locator('summary')).toContainText('Not CakePHP 4.4')
     await cake.locator('summary').click()
     await expect(oldVersion).toHaveAttribute('data-filter-state', 'exclude')
     for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 900 })
         for (const theme of ['cakephp', 'cakephp-dark']) {
-            await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
-            expect(await cake.locator('.version-dropdown-panel').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
-            await page.screenshot({ path: `tmp/filter-exclusions-versions-${theme}-${width}.png`, animations: 'disabled' })
+            await page.evaluate((theme) => {
+                document.documentElement.dataset.theme = theme
+            }, theme)
+            expect(
+                await cake
+                    .locator('.version-dropdown-panel')
+                    .evaluate((element) => element.scrollWidth <= element.clientWidth),
+            ).toBe(true)
+            await page.screenshot({
+                path: `tmp/filter-exclusions-versions-${theme}-${width}.png`,
+                animations: 'disabled',
+            })
         }
     }
     await oldVersion.press('Space')
@@ -359,7 +419,9 @@ test('version exclusions cycle with keyboard support and survive history and rel
     await expect(oldVersion).toHaveAttribute('data-filter-state', 'exclude')
     await search(page).fill('package')
     await expect(page).toHaveURL(/search=package/)
-    await expect(page.locator('input[type="hidden"][name="exclude_cakephp_slugs[]"]')).toHaveValue('cakephp-4-4')
+    await expect(page.locator('input[type="hidden"][name="exclude_cakephp_slugs[]"]')).toHaveValue(
+        'cakephp-4-4',
+    )
     await php.locator('summary').click()
     const phpVersion = php.getByRole('button', { name: 'PHP 8.5', exact: true })
     await phpVersion.click()
@@ -375,7 +437,6 @@ test('version exclusions cycle with keyboard support and survive history and rel
     await page.getByRole('link', { name: 'Reset filters', exact: true }).click()
     await expect(page).not.toHaveURL(/exclude_|search=/)
     await expect(rows(page)).toHaveCount(21)
-    await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
 })
 
 test('category exclusions combine, remain visible and reset after history and reloads', async ({ page }) => {
@@ -404,14 +465,21 @@ test('category exclusions combine, remain visible and reset after history and re
     for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 900 })
         for (const theme of ['cakephp', 'cakephp-dark']) {
-            await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
+            await page.evaluate((theme) => {
+                document.documentElement.dataset.theme = theme
+            }, theme)
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-            await page.screenshot({ path: `tmp/filter-exclusions-categories-${theme}-${width}.png`, animations: 'disabled' })
+            await page.screenshot({
+                path: `tmp/filter-exclusions-categories-${theme}-${width}.png`,
+                animations: 'disabled',
+            })
         }
     }
     await grid.getByRole('link', { name: 'Asset Management' }).click()
     await expect(toggle).toContainText('Not Authentication & Authorization')
-    await expect(page.locator('input[type="hidden"][name="exclude_categories[]"]')).toHaveValue('authentication-authorization')
+    await expect(page.locator('input[type="hidden"][name="exclude_categories[]"]')).toHaveValue(
+        'authentication-authorization',
+    )
     await toggle.click()
     await grid.getByRole('link', { name: 'All categories', exact: true }).click()
     await expect(toggle).toContainText('Category')
@@ -420,7 +488,9 @@ test('category exclusions combine, remain visible and reset after history and re
 })
 
 for (const width of [390, 1280]) {
-    test(`version dropdowns summarize multiple choices and clear each group independently at ${width}px`, async ({ page }) => {
+    test(`version dropdowns summarize multiple choices and clear each group independently at ${width}px`, async ({
+        page,
+    }) => {
         await page.setViewportSize({ width, height: 844 })
         const cake = page.getByRole('group', { name: 'CakePHP version', exact: true })
         const php = page.getByRole('group', { name: 'PHP version', exact: true })
@@ -429,18 +499,27 @@ for (const width of [390, 1280]) {
         await expect(cake.getByRole('button', { name: 'CakePHP 4.4', exact: true })).toBeHidden()
 
         await cake.locator('summary').click()
-        const optionsTop = await cake.locator('.version-options').evaluate(element => element.offsetTop)
-        const panelHeight = await cake.locator('.version-dropdown-panel').evaluate(element => element.offsetHeight)
+        const optionsTop = await cake.locator('.version-options').evaluate((element) => element.offsetTop)
+        const panelHeight = await cake
+            .locator('.version-dropdown-panel')
+            .evaluate((element) => element.offsetHeight)
         await cake.getByRole('button', { name: 'CakePHP 4.4', exact: true }).click()
         await expect(rows(page)).toHaveCount(1)
         await expect(cake.locator('summary')).toContainText('4.4')
-        expect(await cake.locator('.version-options').evaluate(element => element.offsetTop)).toBe(optionsTop)
-        expect(await cake.locator('.version-dropdown-panel').evaluate(element => element.offsetHeight)).toBe(panelHeight)
+        expect(await cake.locator('.version-options').evaluate((element) => element.offsetTop)).toBe(
+            optionsTop,
+        )
+        expect(
+            await cake.locator('.version-dropdown-panel').evaluate((element) => element.offsetHeight),
+        ).toBe(panelHeight)
         await expect(cake.locator('details')).toHaveAttribute('open', /^(open)?$/)
         await cake.getByRole('button', { name: 'CakePHP 5.4', exact: true }).click()
         await expect(cake.locator('summary')).toContainText('CakePHP (2)')
         await expect(rows(page)).toHaveCount(21)
-        await expect(cake.getByRole('button', { name: 'CakePHP 4.4', exact: true })).toHaveAttribute('aria-pressed', 'true')
+        await expect(cake.getByRole('button', { name: 'CakePHP 4.4', exact: true })).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        )
 
         await php.locator('summary').click()
         await expect(cake.locator('details')).not.toHaveAttribute('open')
@@ -449,13 +528,24 @@ for (const width of [390, 1280]) {
         await cake.locator('summary').click()
         await cake.getByRole('link', { name: 'Clear CakePHP version', exact: true }).click()
         await expect(cake.locator('summary')).toContainText('CakePHP version')
-        expect(await cake.locator('.version-options').evaluate(element => element.offsetTop)).toBe(optionsTop)
-        expect(await cake.locator('.version-dropdown-panel').evaluate(element => element.offsetHeight)).toBe(panelHeight)
+        expect(await cake.locator('.version-options').evaluate((element) => element.offsetTop)).toBe(
+            optionsTop,
+        )
+        expect(
+            await cake.locator('.version-dropdown-panel').evaluate((element) => element.offsetHeight),
+        ).toBe(panelHeight)
         await expect(php.locator('summary')).toContainText('8.5')
         await expect(page).not.toHaveURL(/cakephp_slugs/)
         await expect(page).toHaveURL(/php_slugs/)
-        await expect(cake.getByRole('button', { name: 'CakePHP 4.4', exact: true })).toHaveAttribute('aria-pressed', 'false')
-        expect(await cake.locator('.version-dropdown-panel').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+        await expect(cake.getByRole('button', { name: 'CakePHP 4.4', exact: true })).toHaveAttribute(
+            'aria-pressed',
+            'false',
+        )
+        expect(
+            await cake
+                .locator('.version-dropdown-panel')
+                .evaluate((element) => element.scrollWidth <= element.clientWidth),
+        ).toBe(true)
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
         await page.screenshot({ path: 'tmp/mobile-version-selectors.png', animations: 'disabled' })
         await page.keyboard.press('Escape')
@@ -476,7 +566,10 @@ test('plugin details filter the parent directory while retaining search and sort
     const dialog = page.getByRole('dialog', { name: 'cakedc/users', exact: true })
     await expect(dialog).toBeVisible()
     await expect(dialog).toContainText('composer require cakedc/users')
-    await dialog.getByRole('group', { name: 'CakePHP compatibility' }).getByRole('link', { name: 'CakePHP 4.4', exact: true }).click()
+    await dialog
+        .getByRole('group', { name: 'CakePHP compatibility' })
+        .getByRole('link', { name: 'CakePHP 4.4', exact: true })
+        .click()
     await expect(dialog).toBeHidden()
     await expect(page).toHaveURL(/cakephp_slugs/)
     await expect(page).toHaveURL(/search=users/)
@@ -485,7 +578,10 @@ test('plugin details filter the parent directory while retaining search and sort
     await retained(page)
 })
 
-test('one shared DaisyUI dialog loads details, copies installation and restores focus and scroll', async ({ page, context }) => {
+test('one shared DaisyUI dialog loads details, copies installation and restores focus and scroll', async ({
+    page,
+    context,
+}) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await expect(page.locator('dialog.modal')).toHaveCount(1)
     await expect(page.locator('#plugin-details-content')).toBeEmpty()
@@ -501,10 +597,12 @@ test('one shared DaisyUI dialog loads details, copies installation and restores 
     await expect(dialog.locator('.plugin-stats')).toContainText('Latest stable')
     await expect(dialog.locator('.plugin-stats')).toContainText('Released')
     await expect(dialog.locator('.plugin-stats')).toContainText('Stars')
-    expect(await dialog.getByRole('link', { name: 'Repository' }).evaluate(el => ({
-        text: getComputedStyle(el).color,
-        background: getComputedStyle(el).backgroundColor,
-    }))).toEqual({ text: 'rgb(255, 255, 255)', background: 'rgb(183, 44, 52)' })
+    expect(
+        await dialog.getByRole('link', { name: 'Repository' }).evaluate((el) => ({
+            text: getComputedStyle(el).color,
+            background: getComputedStyle(el).backgroundColor,
+        })),
+    ).toEqual({ text: 'rgb(255, 255, 255)', background: 'rgb(183, 44, 52)' })
     await dialog.getByRole('button', { name: 'Copy install command', exact: true }).click()
     await expect(dialog.getByRole('button', { name: 'Command copied', exact: true })).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`composer require ${name}`)
@@ -527,18 +625,26 @@ test('community picks use the same dialog and backdrop dismissal works', async (
     await expect(trigger).toBeFocused()
 })
 
-test('loading a different plugin hides stale details and a failed request can be retried', async ({ page }) => {
+test('loading a different plugin hides stale details and a failed request can be retried', async ({
+    page,
+}) => {
     await rows(page).first().locator('.package-name a').click()
     const dialog = page.locator('#plugin-modal')
     await expect(dialog.locator('.plugin-details')).toBeVisible()
     const previous = await dialog.locator('.plugin-install-command code').innerText()
     await dialog.getByRole('button', { name: 'Close plugin details', exact: true }).click()
     let release
-    const gate = new Promise(resolve => { release = resolve })
-    await page.route('**/_interact/update', async route => {
-        await gate
-        await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' })
-    }, { times: 1 })
+    const gate = new Promise((resolve) => {
+        release = resolve
+    })
+    await page.route(
+        '**/_interact/update',
+        async (route) => {
+            await gate
+            await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' })
+        },
+        { times: 1 },
+    )
     const trigger = rows(page).nth(1).locator('.package-name a')
     const name = (await trigger.innerText()).trim()
     try {
@@ -556,12 +662,17 @@ test('loading a different plugin hides stale details and a failed request can be
 })
 
 test('throttled plugin details offer a working normal page link', async ({ page }) => {
-    await page.route('**/_interact/update', route => route.fulfill({
-        status: 429,
-        headers: { 'Retry-After': '60' },
-        contentType: 'application/json',
-        body: '{}',
-    }), { times: 1 })
+    await page.route(
+        '**/_interact/update',
+        (route) =>
+            route.fulfill({
+                status: 429,
+                headers: { 'Retry-After': '60' },
+                contentType: 'application/json',
+                body: '{}',
+            }),
+        { times: 1 },
+    )
     const trigger = rows(page).first().locator('.package-name a')
     const href = await trigger.getAttribute('href')
     const name = (await trigger.innerText()).trim()
@@ -570,7 +681,10 @@ test('throttled plugin details offer a working normal page link', async ({ page 
     await expect(dialog.getByRole('alert')).toContainText('Too many requests')
     await expect(dialog.getByRole('button', { name: 'Retry', exact: true })).toBeHidden()
     await expect(dialog.getByRole('link', { name: 'Reload page', exact: true })).toBeHidden()
-    await expect(dialog.getByRole('link', { name: 'Open plugin page', exact: true })).toHaveAttribute('href', new URL(href, page.url()).href)
+    await expect(dialog.getByRole('link', { name: 'Open plugin page', exact: true })).toHaveAttribute(
+        'href',
+        new URL(href, page.url()).href,
+    )
     await dialog.getByRole('link', { name: 'Open plugin page', exact: true }).click()
     await expect(page).toHaveURL(new URL(href, page.url()).href)
     await expect(page.locator('.plugin-install-command code')).toHaveText(`composer require ${name}`)
@@ -585,10 +699,14 @@ test('modal fits mobile screens and contains keyboard focus', async ({ page }) =
     expect(box.x).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(320)
     expect(box.height).toBeLessThanOrEqual(740)
-    expect(await dialog.locator('.modal-box').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(false)
+    expect(await dialog.locator('.modal-box').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false)
     for (let i = 0; i < 12; i++) {
         await page.keyboard.press('Tab')
-        expect(await dialog.evaluate(el => el.contains(document.activeElement) || document.activeElement === document.body)).toBe(true)
+        expect(
+            await dialog.evaluate(
+                (el) => el.contains(document.activeElement) || document.activeElement === document.body,
+            ),
+        ).toBe(true)
     }
     await dialog.getByRole('button', { name: 'Close plugin details', exact: true }).click()
     await expect(dialog).toBeHidden()
@@ -604,8 +722,10 @@ test('no results explain how to recover', async ({ page }) => {
 
 test('search shows immediate inline feedback and leaves existing results readable', async ({ page }) => {
     let release
-    const gate = new Promise(resolve => { release = resolve })
-    await page.route('**/_interact/update', async route => {
+    const gate = new Promise((resolve) => {
+        release = resolve
+    })
+    await page.route('**/_interact/update', async (route) => {
         await gate
         await route.continue()
     })
@@ -616,7 +736,11 @@ test('search shows immediate inline feedback and leaves existing results readabl
         await request
         await expect(search(page)).toHaveAttribute('aria-busy', 'true')
         await expect(rows(page)).toHaveCount(21)
-        expect(await rows(page).first().evaluate(element => getComputedStyle(element).opacity)).toBe('1')
+        expect(
+            await rows(page)
+                .first()
+                .evaluate((element) => getComputedStyle(element).opacity),
+        ).toBe('1')
     } finally {
         release()
     }
@@ -625,7 +749,11 @@ test('search shows immediate inline feedback and leaves existing results readabl
 })
 
 test('a failed update keeps results and can be retried', async ({ page }) => {
-    await page.route('**/_interact/update', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }), { times: 1 })
+    await page.route(
+        '**/_interact/update',
+        (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
+        { times: 1 },
+    )
     await search(page).fill('asset')
     await expect(page.getByRole('alert')).toContainText('We couldn’t update the results')
     await expect(rows(page)).toHaveCount(21)
@@ -635,28 +763,42 @@ test('a failed update keeps results and can be retried', async ({ page }) => {
 })
 
 test('navigation preserves the cookie theme and current page indicator', async ({ page, context }) => {
-    await page.locator('#theme-toggle').click()
+    const themeToggle = page.getByRole('button', { name: 'Toggle theme' })
+    await expect(themeToggle).toHaveAttribute('aria-pressed', 'false')
+    await themeToggle.click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'cakephp-dark')
-    const cookie = (await context.cookies()).find(cookie => cookie.name === 'theme')
+    await expect(themeToggle).toHaveAttribute('aria-pressed', 'true')
+    const cookie = (await context.cookies()).find((cookie) => cookie.name === 'theme')
     expect(cookie).toMatchObject({ value: 'cakephp-dark', httpOnly: true, sameSite: 'Lax', path: '/' })
     await page.locator('.desktop-nav').getByRole('link', { name: 'Listing requirements' }).click()
     await expect(page).toHaveURL(/\/requirements$/)
     await expect(page).toHaveTitle('Listing Requirements | CakePHP Plugins')
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'http://127.0.0.1:8765/requirements')
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        'http://127.0.0.1:8765/requirements',
+    )
     await expect(page.getByRole('heading', { name: 'Listing requirements', exact: true })).toBeVisible()
-    await expect(page.locator('.desktop-nav').getByRole('link', { name: 'Listing requirements' })).toHaveAttribute('aria-current', 'page')
+    await expect(
+        page.locator('.desktop-nav').getByRole('link', { name: 'Listing requirements' }),
+    ).toHaveAttribute('aria-current', 'page')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'cakephp-dark')
     await page.getByRole('link', { name: 'Browse plugins', exact: true }).last().click()
     await expect(search(page)).toBeVisible()
     await expect(page).toHaveTitle('Discover CakePHP plugins | CakePHP Plugins')
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'http://127.0.0.1:8765/')
     await retained(page)
+    await expect(themeToggle).toHaveAttribute('aria-pressed', 'true')
+    await themeToggle.click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'cakephp')
+    await expect(themeToggle).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('page navigation shows the global loading bar', async ({ page }) => {
     let release
-    const gate = new Promise(resolve => { release = resolve })
-    await page.route('**/requirements', async route => {
+    const gate = new Promise((resolve) => {
+        release = resolve
+    })
+    await page.route('**/requirements', async (route) => {
         await gate
         await route.continue()
     })
@@ -664,7 +806,7 @@ test('page navigation shows the global loading bar', async ({ page }) => {
     try {
         await page.locator('.desktop-nav').getByRole('link', { name: 'Listing requirements' }).click()
         await expect(loading).toBeVisible()
-        expect(await loading.evaluate(element => element.getBoundingClientRect().top)).toBe(0)
+        expect(await loading.evaluate((element) => element.getBoundingClientRect().top)).toBe(0)
     } finally {
         release()
     }
@@ -673,28 +815,46 @@ test('page navigation shows the global loading bar', async ({ page }) => {
     await retained(page)
 })
 
-test('the saved palette renders before JavaScript and is readable in both themes', async ({ page, context, browser }) => {
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(248, 249, 251)')
+test('the saved palette renders before JavaScript and is readable in both themes', async ({
+    page,
+    context,
+    browser,
+}) => {
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+        'rgb(248, 249, 251)',
+    )
     await page.locator('#theme-toggle').click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'cakephp-dark')
     const response = await page.reload()
     expect(await response.text()).toContain('data-theme="cakephp-dark"')
     await expect(rows(page).first()).toBeVisible()
-    expect(await page.evaluate(() => ({
-        background: getComputedStyle(document.body).backgroundColor,
-        text: getComputedStyle(document.body).color,
-        muted: getComputedStyle(document.querySelector('.package-meta dt')).color,
-        link: getComputedStyle(document.querySelector('.desktop-nav a[aria-current]')).color,
-    }))).toEqual({ background: 'rgb(19, 20, 22)', text: 'rgb(241, 242, 244)', muted: 'rgb(166, 170, 179)', link: 'rgb(255, 146, 152)' })
+    expect(
+        await page.evaluate(() => ({
+            background: getComputedStyle(document.body).backgroundColor,
+            text: getComputedStyle(document.body).color,
+            muted: getComputedStyle(document.querySelector('.package-meta dt')).color,
+            link: getComputedStyle(document.querySelector('.desktop-nav a[aria-current]')).color,
+        })),
+    ).toEqual({
+        background: 'rgb(19, 20, 22)',
+        text: 'rgb(241, 242, 244)',
+        muted: 'rgb(166, 170, 179)',
+        link: 'rgb(255, 146, 152)',
+    })
     await rows(page).first().locator('.package-name a').click()
     const dialog = page.locator('#plugin-modal')
     await expect(dialog.locator('.plugin-details')).toBeVisible()
-    expect(await dialog.getByRole('link', { name: 'Repository' }).evaluate(el => ({
-        text: getComputedStyle(el).color,
-        background: getComputedStyle(el).backgroundColor,
-    }))).toEqual({ text: 'rgb(19, 20, 22)', background: 'rgb(255, 146, 152)' })
+    expect(
+        await dialog.getByRole('link', { name: 'Repository' }).evaluate((el) => ({
+            text: getComputedStyle(el).color,
+            background: getComputedStyle(el).backgroundColor,
+        })),
+    ).toEqual({ text: 'rgb(19, 20, 22)', background: 'rgb(255, 146, 152)' })
     await page.keyboard.press('Escape')
-    const noScript = await browser.newContext({ javaScriptEnabled: false, storageState: await context.storageState() })
+    const noScript = await browser.newContext({
+        javaScriptEnabled: false,
+        storageState: await context.storageState(),
+    })
     try {
         const document = await noScript.newPage()
         await document.goto('http://127.0.0.1:8765/requirements')
