@@ -33,6 +33,10 @@ class AdminPlugin extends BasePlugin
                 'controller' => 'CoreBranches',
                 'action' => 'index',
             ], 'admin:core-branches');
+            $builder->get('/releases', [
+                'controller' => 'Releases',
+                'action' => 'index',
+            ], 'admin:releases');
         });
     }
 }

@@ -24,6 +24,7 @@ use App\Model\Table\UsersTable;
 use App\Policy\RequestPolicy;
 use App\Service\CoreBranchStatusService;
 use App\Service\GithubApiService;
+use App\Service\ReleaseStatusService;
 use Authentication\AuthenticationService;
 use Authentication\AuthenticationServiceInterface;
 use Authentication\AuthenticationServiceProviderInterface;
@@ -189,6 +190,7 @@ class Application extends BaseApplication implements AuthenticationServiceProvid
             (string)Configure::read('GitHub.apiToken', ''),
         ]);
         $container->addShared(CoreBranchStatusService::class)->addArgument(GithubApiService::class);
+        $container->addShared(ReleaseStatusService::class)->addArgument(GithubApiService::class);
         $container->addShared('packagist.http', static function (): Client {
             $client = new Client();
             $userAgent = (string)env('PACKAGIST_USER_AGENT', 'plugins.cakephp.org (https://plugins.cakephp.org; mailto=security@cakephp.org)');

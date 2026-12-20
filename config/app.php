@@ -109,6 +109,10 @@ return [
      * Map a repository to `branch => compareTo|null` to add further branches or override a comparison,
      * e.g. `'cakephp/cakephp' => ['5.3.x' => '5.x']`.
      * Everything is fetched with two GitHub GraphQL requests, which require GITHUB_API_TOKEN.
+     *
+     * The same repositories are listed in /admin/releases, which compares each version branch with the latest
+     * release of its line: `N.x` with the highest stable `N.*` tag, `N.next` with the highest `N.*` tag including
+     * pre-releases, and configured `N.M.x` branches with the highest stable `N.M.*` tag.
      */
     'CoreBranches' => [
         'cacheDuration' => 300,

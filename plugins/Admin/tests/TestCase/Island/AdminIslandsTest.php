@@ -9,9 +9,12 @@ use App\Model\Enum\UserRole;
 use App\Model\Table\FeaturedPluginsTable;
 use App\Model\Table\PackagesTable;
 use App\Model\Table\UsersTable;
+use App\Service\BranchReleaseStatus;
 use App\Service\CoreBranchStatus;
 use App\Service\CoreBranchStatusService;
 use App\Service\CoreRepositoryStatus;
+use App\Service\ReleaseStatusService;
+use App\Service\RepositoryReleaseStatus;
 use Authentication\Identity;
 use Authorization\Exception\ForbiddenException;
 use Authorization\Exception\MissingIdentityException;
@@ -253,5 +256,44 @@ class AdminIslandsTest extends TestCase
     {
         $this->expectException(ForbiddenException::class);
         $this->testIsland('Admin.CoreBranches', request: $this->adminRequest(2));
+    }
+
+    /**
+     * Unreleased commits link to the GitHub comparison and refresh bypasses the cache.
+     */
+    public function testReleases(): void
+    {
+        $service = $this->createMock(ReleaseStatusService::class);
+        $service->expects($this->exactly(2))->method('statuses')->willReturnCallback(static fn(bool $refresh): array => [
+            new RepositoryReleaseStatus('cakephp/debug_kit', '5.x', [
+                new BranchReleaseStatus('cakephp/debug_kit', '5.x', '5.2.4', unreleased: 0, notMerged: 0, sha: 'aaaaaaa1'),
+                new BranchReleaseStatus('cakephp/debug_kit', '5.next', '5.2.4', unreleased: $refresh ? 43 : 7, notMerged: 2),
+                new BranchReleaseStatus('cakephp/debug_kit', '6.x'),
+            ]),
+            new RepositoryReleaseStatus('cakephp/cakephp', '5.x', [
+                new BranchReleaseStatus('cakephp/cakephp', '3.x', olderTagsSkipped: true),
+                new BranchReleaseStatus('cakephp/cakephp', '5.x', '5.4.5', error: 'Could not compare with "5.4.5".'),
+            ]),
+            new RepositoryReleaseStatus('cakephp/gone', error: 'Repository not found.'),
+        ]);
+        $this->mockService(ReleaseStatusService::class, static fn(): ReleaseStatusService => $service);
+        $island = $this->testIsland('Admin.Releases', request: $this->adminRequest())
+            ->assertSee('cakephp/debug_kit')->assertSee('Released')->assertSee('7 commits')->assertSee('No release yet')
+            ->assertSee('None among recent tags')->assertSee('5.2.4 has 2 commits not on this branch')
+            ->assertSee('https://github.com/cakephp/debug_kit/compare/5.2.4...5.next')
+            ->assertSee('https://github.com/cakephp/debug_kit/releases/tag/5.2.4')
+            ->assertSee('Could not compare with "5.4.5".')->assertSee('Repository not found.')
+            ->assertSee('1 branch has unreleased commits.');
+        $html = $island->call('refresh')->result()->html;
+        $this->assertStringContainsString('43 unreleased commits', $html);
+    }
+
+    /**
+     * Release status is admin-only like the rest of the backend.
+     */
+    public function testReleasesRequireAdmin(): void
+    {
+        $this->expectException(ForbiddenException::class);
+        $this->testIsland('Admin.Releases', request: $this->adminRequest(2));
     }
 }

@@ -8,6 +8,7 @@ $navigation = [
     'Users' => ['admin:users', __('Users')],
     'FeaturedPlugins' => ['admin:featured', __('Featured plugins')],
     'CoreBranches' => ['admin:core-branches', __('Core and plugin branches')],
+    'Releases' => ['admin:releases', __('Unreleased changes')],
 ];
 ?>
 <!DOCTYPE html>

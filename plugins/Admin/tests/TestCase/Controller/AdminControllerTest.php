@@ -50,6 +50,9 @@ class AdminControllerTest extends TestCase
         $this->get('/admin/core-branches');
         $this->assertResponseOk();
         $this->assertResponseContains('Loading branch status from GitHub');
+        $this->get('/admin/releases');
+        $this->assertResponseOk();
+        $this->assertResponseContains('Loading releases from GitHub');
     }
 
     /**

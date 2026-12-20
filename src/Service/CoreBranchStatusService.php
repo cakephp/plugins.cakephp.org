@@ -7,7 +7,6 @@ use App\Model\Enum\CiStatus;
 use Cake\Cache\Cache;
 use Cake\Core\Configure;
 use Cake\I18n\DateTime;
-use InvalidArgumentException;
 use Psr\Http\Client\ClientExceptionInterface;
 use RuntimeException;
 
@@ -29,12 +28,9 @@ use RuntimeException;
  */
 class CoreBranchStatusService
 {
-    protected const string CACHE_CONFIG = 'default';
+    use GithubGraphqlTrait;
 
-    /**
-     * Major `.x` and minor `.next` branches; maintenance branches such as `5.3.x` are excluded.
-     */
-    protected const string VERSION_BRANCH = '/^(\d+)\.(x|next)$/';
+    protected const string CACHE_CONFIG = 'default';
 
     /**
      * @param array<int|string, string|array<string, string|null>>|null $repositories Repository names, or repository
@@ -81,34 +77,6 @@ class CoreBranchStatusService
         Cache::pool(static::CACHE_CONFIG)->set($key, $statuses, $failed ? 60 : $this->cacheDuration);
 
         return $statuses;
-    }
-
-    /**
-     * @param array<int|string, mixed> $config
-     * @return array<string, array<string, string|null>> Extra branches by repository.
-     */
-    protected function normalize(array $config): array
-    {
-        $repositories = [];
-        foreach ($config as $key => $value) {
-            [$repository, $extra] = is_int($key) ? [$value, []] : [$key, $value];
-            if (!is_string($repository) || !preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $repository)) {
-                throw new InvalidArgumentException(sprintf('Invalid repository "%s".', print_r($repository, true)));
-            }
-            if (!is_array($extra)) {
-                throw new InvalidArgumentException(sprintf('Extra branches of "%s" must map branch => compareTo.', $repository));
-            }
-            foreach ($extra as $branch => $compareTo) {
-                foreach ([(string)$branch, $compareTo] as $ref) {
-                    if ($ref !== null && (!is_string($ref) || !preg_match('#^[A-Za-z0-9_][A-Za-z0-9_./-]*$#', $ref) || str_contains($ref, '..'))) {
-                        throw new InvalidArgumentException(sprintf('Invalid branch "%s" in "%s".', print_r($ref, true), $repository));
-                    }
-                }
-            }
-            $repositories[$repository] = array_combine(array_map(strval(...), array_keys($extra)), $extra);
-        }
-
-        return $repositories;
     }
 
     /**
@@ -237,33 +205,6 @@ class CoreBranchStatusService
     }
 
     /**
-     * @return array{array<string, mixed>, array<string, string>} Response data and error messages by top-level alias.
-     */
-    protected function request(string $query): array
-    {
-        $response = $this->github->graphql($query);
-        $json = $response->getJson();
-        if (!$response->isOk() || !is_array($json) || !is_array($json['data'] ?? null)) {
-            $message = is_array($json) ? ($json['message'] ?? $json['errors'][0]['message'] ?? null) : null;
-
-            throw new RuntimeException(sprintf(
-                'GitHub responded %d: %s',
-                $response->getStatusCode(),
-                is_string($message) ? $message : $response->getReasonPhrase(),
-            ));
-        }
-        $errors = [];
-        foreach ((array)($json['errors'] ?? []) as $error) {
-            $alias = $error['path'][0] ?? null;
-            if (is_string($alias) && is_string($error['message'] ?? null)) {
-                $errors[$alias] ??= $error['message'];
-            }
-        }
-
-        return [$json['data'], $errors];
-    }
-
-    /**
      * Every branch of every repository with its head commit and CI rollup.
      *
      * @param list<string> $repositories
@@ -315,13 +256,5 @@ class CoreBranchStatusService
         }
 
         return $fields !== [] ? '{ ' . implode(' ', $fields) . ' }' : null;
-    }
-
-    /**
-     * GraphQL string literals share JSON's escaping rules.
-     */
-    protected function string(string $value): string
-    {
-        return json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     }
 }
