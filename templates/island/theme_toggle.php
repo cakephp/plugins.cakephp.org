@@ -10,15 +10,15 @@ $dark = $this->getRequest()->getCookie('theme') === 'cakephp-dark';
     class="icon-button btn btn-square btn-ghost theme-toggle"
     aria-label="<?= __('Toggle theme') ?>"
     aria-pressed="<?= $dark ? 'true' : 'false' ?>"
-    :aria-pressed="$store.theme.dark"
-    x-data
+    :aria-pressed="dark"
+    x-data="themeToggle"
     @click="$server.call('toggle')"
     :disabled="$server.pending()"
-    @theme-changed.window="$store.theme.apply($event)"
+    @theme-changed.window="applyTheme($event)"
 >
     <svg
         style="<?= $dark ? 'display: none' : '' ?>"
-        x-show="!$store.theme.dark"
+        x-show="!dark"
         xmlns="http://www.w3.org/2000/svg"
         class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
     >
@@ -28,7 +28,7 @@ $dark = $this->getRequest()->getCookie('theme') === 'cakephp-dark';
     </svg>
     <svg
         style="<?= $dark ? '' : 'display: none' ?>"
-        x-show="$store.theme.dark"
+        x-show="dark"
         xmlns="http://www.w3.org/2000/svg"
         class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
     >

@@ -58,8 +58,12 @@ $this->Form->templater()->load('Admin.form-templates');
     <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
         <table class="table">
             <thead><tr>
-                <th><?= __('Account') ?></th><th><?= __('Email') ?></th><th><?= __('Role') ?></th>
-                <th><?= __('Status') ?></th><th><?= __('Joined') ?></th><th><span class="sr-only"><?= __('Actions') ?></span></th>
+                <th scope="col"><?= $this->Paginator->sort('username', __('Account')) ?></th>
+                <th scope="col"><?= $this->Paginator->sort('email', __('Email')) ?></th>
+                <th scope="col"><?= $this->Paginator->sort('role', __('Role')) ?></th>
+                <th scope="col"><?= $this->Paginator->sort('status', __('Status')) ?></th>
+                <th scope="col"><?= $this->Paginator->sort('created', __('Joined')) ?></th>
+                <th scope="col"><span class="sr-only"><?= __('Actions') ?></span></th>
             </tr></thead>
             <tbody>
                 <?php foreach ($users as $user) : ?>

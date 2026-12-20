@@ -145,15 +145,28 @@ ddev exec -s db mysql -uroot -proot -e "DROP DATABASE IF EXISTS db; CREATE DATAB
 Run the PHP suite with `ddev exec composer test`, code style with
 `ddev exec composer cs-check`, and static analysis with `ddev exec composer phpstan`.
 
-Run `npm run check` to build the frontend assets and run the browser suite.
+The frontend uses project-local Vite+ and TypeScript 7. Use Node 24.11 or later
+in the Node 24 line, as in DDEV and CI. Run `composer install` before `npm ci`
+so npm can find Interact's package in `vendor/josbeir/cakephp-interact/dist`.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run format` | Format JavaScript, TypeScript and CSS with Vite+ |
+| `npm run lint` | Check formatting, lint rules and types without editing files |
+| `npm run typecheck` | Run the TypeScript compiler in strict mode |
+| `npm test` | Run the Vitest unit tests in `tests/js` using jsdom |
+| `npm run check` | Run the checks and unit tests, build assets and run Playwright |
 
 For browser regressions, install dependencies with `npm ci`, build with
 `npm run build`, and install Chromium with `npx playwright install chromium`.
 Then run `npm run test:browser` with PHP 8.5 and SQLite available. The suite
 starts a local PHP server using a separate `tmp/browser.sqlite` fixture database.
 
-Interact owns Alpine startup. Application components register through
-`alpine:init`; PHP islands live in `src/Island` with templates in
+Interact owns Alpine startup. Add Alpine components under `resources/ts/components`
+and register their factories in `resources/ts/app.ts`. For components that
+use `this.$server`, import `defineIslandComponent` from
+`@josbeir/cakephp-interact/component`. PHP islands live in
+`src/Island` with templates in
 `templates/island`. Composer supplies `/interact/js/runtime.js`. The layout
 renders the app module before Interact's script block so components register
 before Alpine initializes.

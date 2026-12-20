@@ -1,12 +1,16 @@
-import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 
-const fixtures = mode => execFileSync('php', ['tests/browser/development-state.php', mode], { encoding: 'utf8' })
-const rows = page => page.locator('[data-package-row]')
+import { test, expect } from '@playwright/test'
+
+const fixtures = (mode) =>
+    execFileSync('php', ['tests/browser/development-state.php', mode], { encoding: 'utf8' })
+const rows = (page) => page.locator('[data-package-row]')
 test.beforeEach(() => fixtures('seed'))
 test.afterEach(() => fixtures('reset'))
 
-test('development compatibility is explicit, reloadable and retained on publisher navigation', async ({ page }) => {
+test('development compatibility is explicit, reloadable and retained on publisher navigation', async ({
+    page,
+}) => {
     await page.goto('/')
     await expect(rows(page)).toHaveCount(21)
     await expect(rows(page).filter({ hasText: 'future/preview' })).toHaveCount(0)
@@ -32,7 +36,10 @@ test('development compatibility is explicit, reloadable and retained on publishe
     await expect(rows(page)).toContainText('future/preview')
 })
 
-test('development details retain compatibility and one install command without a separate support section', async ({ page, context }) => {
+test('development details retain compatibility and one install command without a separate support section', async ({
+    page,
+    context,
+}) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.goto('/?cakephp_slugs[]=cakephp-6-x-dev')
     await expect(rows(page)).toHaveCount(2)
@@ -48,14 +55,19 @@ test('development details retain compatibility and one install command without a
     for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 900 })
         for (const theme of ['cakephp', 'cakephp-dark']) {
-            await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
+            await page.evaluate((theme) => {
+                document.documentElement.dataset.theme = theme
+            }, theme)
             await development.scrollIntoViewIfNeeded()
-            expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+            expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
             await page.screenshot({ path: `tmp/development-${theme}-${width}.png`, animations: 'disabled' })
         }
     }
     await page.goto('/plugins/future/preview')
     await expect(page.getByRole('region', { name: 'Development support', exact: true })).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Installation', exact: true })).toContainText(command)
-    await expect(page.getByRole('link', { name: 'CakePHP 6.x@dev', exact: true })).toHaveAttribute('href', /cakephp-6-x-dev/)
+    await expect(page.getByRole('link', { name: 'CakePHP 6.x@dev', exact: true })).toHaveAttribute(
+        'href',
+        /cakephp-6-x-dev/,
+    )
 })

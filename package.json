@@ -1,16 +1,33 @@
 {
+    "private": true,
     "type": "module",
+    "scripts": {
+        "dev": "vp dev",
+        "build": "vp build",
+        "format": "vp fmt",
+        "lint": "vp check --deny-warnings",
+        "typecheck": "tsc --noEmit",
+        "test": "vp test run",
+        "test:browser": "playwright test",
+        "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:browser"
+    },
     "devDependencies": {
+        "@josbeir/cakephp-interact": "file:vendor/josbeir/cakephp-interact/dist",
         "@playwright/test": "^1.65.0",
         "@tailwindcss/vite": "^4.1.4",
+        "@types/alpinejs": "^3.17.0",
+        "@types/node": "^24.0.0",
         "daisyui": "^5.5.19",
+        "jsdom": "^27.4.0",
         "tailwindcss": "^4.0.0",
-        "vite": "^8.4.4"
+        "typescript": "^7.1.2",
+        "vite-plus": "1.11.1"
     },
-    "scripts": {
-        "dev": "vite",
-        "build": "vite build",
-        "test:browser": "playwright test",
-        "check": "npm run build && npm run test:browser"
+    "overrides": {
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+        "vitest": "5.1.2"
+    },
+    "engines": {
+        "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
     }
 }

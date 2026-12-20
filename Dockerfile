@@ -18,15 +18,15 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 COPY . .
 COPY Caddyfile /etc/frankenphp/Caddyfile
 
-RUN npm ci \
-    && npm run build
-
 RUN composer install \
     --no-dev \
     --no-interaction \
     --no-progress \
     --prefer-dist \
     --optimize-autoloader
+
+RUN npm ci \
+    && npm run build
 
 RUN DEBUG=false bin/cake plugin assets symlink
 

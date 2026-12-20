@@ -1,31 +1,42 @@
-import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 
-const rows = page => page.locator('[data-publisher-namespace]')
-const names = page => rows(page).evaluateAll(elements => elements.map(element => element.dataset.publisherNamespace))
-const search = page => page.getByRole('searchbox', { name: 'Search publishers', exact: true })
-const sort = page => page.getByLabel('Rank publishers by', { exact: true })
-const sortLabels = { monthly_downloads: 'Monthly downloads', downloads: 'Lifetime downloads', stars: 'Stars', plugins: 'Plugin count' }
+import { test, expect } from '@playwright/test'
+
+const rows = (page) => page.locator('[data-publisher-namespace]')
+const names = (page) =>
+    rows(page).evaluateAll((elements) => elements.map((element) => element.dataset.publisherNamespace))
+const search = (page) => page.getByRole('searchbox', { name: 'Search publishers', exact: true })
+const sort = (page) => page.getByLabel('Rank publishers by', { exact: true })
+const sortLabels = {
+    monthly_downloads: 'Monthly downloads',
+    downloads: 'Lifetime downloads',
+    stars: 'Stars',
+    plugins: 'Plugin count',
+}
 const chooseSort = async (page, value) => {
     await sort(page).click()
     await page.locator('.sort-options').getByRole('link', { name: sortLabels[value], exact: true }).click()
     await expect(page.locator('.sort-options [aria-current="true"]')).toHaveText([sortLabels[value]])
 }
-const version = page => page.getByRole('combobox', { name: 'CakePHP version', exact: true })
+const version = (page) => page.getByRole('combobox', { name: 'CakePHP version', exact: true })
 const errors = new WeakMap()
 
 test.beforeEach(async ({ page }) => {
     const messages = []
-    page.on('pageerror', error => messages.push(error.message))
+    page.on('pageerror', (error) => messages.push(error.message))
     errors.set(page, messages)
-    await page.route('https://github.com/*.png*', route => route.fulfill({
-        contentType: 'image/png',
-        path: 'webroot/img/packagist-logo.png',
-    }))
-    await page.route('https://avatars.githubusercontent.com/**', route => route.fulfill({
-        contentType: 'image/png',
-        path: 'webroot/img/packagist-logo.png',
-    }))
+    await page.route('https://github.com/*.png*', (route) =>
+        route.fulfill({
+            contentType: 'image/png',
+            path: 'webroot/img/packagist-logo.png',
+        }),
+    )
+    await page.route('https://avatars.githubusercontent.com/**', (route) =>
+        route.fulfill({
+            contentType: 'image/png',
+            path: 'webroot/img/packagist-logo.png',
+        }),
+    )
 })
 
 test.afterEach(async ({ page }) => {
@@ -34,7 +45,9 @@ test.afterEach(async ({ page }) => {
 
 test('live search and sorting preserve URL state and browser history', async ({ page }) => {
     await page.goto('/publishers')
-    await page.evaluate(() => { window.publisherMarker = 'retained' })
+    await page.evaluate(() => {
+        window.publisherMarker = 'retained'
+    })
     await chooseSort(page, 'stars')
     await expect(page).toHaveURL('/publishers?sort=stars')
     await expect.poll(() => names(page)).toEqual(['vendor', 'markstory', 'dereuromark'])
@@ -64,7 +77,9 @@ test('live search and sorting preserve URL state and browser history', async ({ 
 
 test('directory navigation uses Interact and popular plugins open the shared modal', async ({ page }) => {
     await page.goto('/')
-    await page.evaluate(() => { window.publisherMarker = 'retained' })
+    await page.evaluate(() => {
+        window.publisherMarker = 'retained'
+    })
     await page.locator('.desktop-nav').getByRole('link', { name: 'Publishers', exact: true }).click()
     await expect(page).toHaveURL('/publishers')
     await rows(page).first().getByRole('link', { name: 'vendor', exact: true }).click()
@@ -72,7 +87,9 @@ test('directory navigation uses Interact and popular plugins open the shared mod
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('vendor')
     await page.getByRole('link', { name: '← Back', exact: true }).click()
     await expect(page).toHaveURL('/publishers')
-    const plugin = rows(page).first().getByRole('link', { name: 'View vendor/package-01 details', exact: true })
+    const plugin = rows(page)
+        .first()
+        .getByRole('link', { name: 'View vendor/package-01 details', exact: true })
     await plugin.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
@@ -84,10 +101,15 @@ test('directory navigation uses Interact and popular plugins open the shared mod
     expect(await page.evaluate(() => window.publisherMarker)).toBe('retained')
 })
 
-test('popular-plugin modals retain publisher filters and version links navigate to the catalogue', async ({ page }) => {
+test('popular-plugin modals retain publisher filters and version links navigate to the catalogue', async ({
+    page,
+}) => {
     await page.goto('/publishers?search=vendor&sort=stars&cakephp=all')
     const origin = page.url()
-    await rows(page).first().getByRole('link', { name: 'View vendor/package-01 details', exact: true }).click()
+    await rows(page)
+        .first()
+        .getByRole('link', { name: 'View vendor/package-01 details', exact: true })
+        .click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.locator('.plugin-details h2')).toHaveText('package-01')
     await expect(page).toHaveURL(origin)
@@ -95,7 +117,10 @@ test('popular-plugin modals retain publisher filters and version links navigate 
     await expect(dialog).not.toBeVisible()
     await expect(search(page)).toHaveValue('vendor')
     await chooseSort(page, 'monthly_downloads')
-    await rows(page).first().getByRole('link', { name: 'View vendor/package-02 details', exact: true }).click()
+    await rows(page)
+        .first()
+        .getByRole('link', { name: 'View vendor/package-02 details', exact: true })
+        .click()
     await expect(dialog.locator('.plugin-details h2')).toHaveText('package-02')
     await dialog.getByRole('link', { name: 'CakePHP 5.4', exact: true }).click()
     await expect(page).toHaveURL(/\/\?cakephp_slugs/)
@@ -105,7 +130,10 @@ test('popular-plugin modals retain publisher filters and version links navigate 
 test('modified popular-plugin clicks keep the normal detail URL', async ({ page, context }) => {
     await page.goto('/publishers')
     const popupPromise = context.waitForEvent('page')
-    await rows(page).first().getByRole('link', { name: 'View vendor/package-01 details', exact: true }).click({ modifiers: ['ControlOrMeta'] })
+    await rows(page)
+        .first()
+        .getByRole('link', { name: 'View vendor/package-01 details', exact: true })
+        .click({ modifiers: ['ControlOrMeta'] })
     const popup = await popupPromise
     try {
         await expect(popup).toHaveURL('/plugins/vendor/package-01')
@@ -131,7 +159,9 @@ test('publisher back link retains overview filters after searching within a prof
     await expect(rows(page)).toHaveCount(1)
 })
 
-test('version selection scopes totals, previews and latest release without hiding older publishers', async ({ page }) => {
+test('version selection scopes totals, previews and latest release without hiding older publishers', async ({
+    page,
+}) => {
     await page.goto('/publishers')
     await expect(version(page)).toHaveValue('current')
     await expect(sort(page)).toContainText(sortLabels['monthly_downloads'])
@@ -194,10 +224,13 @@ test('pagination maintains ranks and sorting or searching resets to page one', a
     }
 })
 
-test('directory fits mobile screens in both themes and handles missing avatars', async ({ page, context }) => {
+test('directory fits mobile screens in both themes and handles missing avatars', async ({
+    page,
+    context,
+}) => {
     await page.goto('/publishers')
     await expect(rows(page).first().locator('[data-publisher-avatar]')).toHaveJSProperty('naturalWidth', 100)
-    await page.route('https://github.com/*.png*', route => route.abort())
+    await page.route('https://github.com/*.png*', (route) => route.abort())
     for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 })
         for (const theme of ['cakephp', 'cakephp-dark']) {
@@ -207,9 +240,17 @@ test('directory fits mobile screens in both themes and handles missing avatars',
             await expect(rows(page).first().locator('[data-publisher-avatar]')).toBeHidden()
             await expect(rows(page).first().locator('.publisher-avatar')).toHaveText('VE')
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-            expect(await rows(page).evaluateAll(elements => elements.every(element => element.scrollWidth <= element.clientWidth))).toBe(true)
+            expect(
+                await rows(page).evaluateAll((elements) =>
+                    elements.every((element) => element.scrollWidth <= element.clientWidth),
+                ),
+            ).toBe(true)
             await page.locator('.mobile-menu summary').click()
-            await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Publishers', exact: true })).toHaveAttribute('aria-current', 'page')
+            await expect(
+                page
+                    .getByRole('navigation', { name: 'Mobile navigation' })
+                    .getByRole('link', { name: 'Publishers', exact: true }),
+            ).toHaveAttribute('aria-current', 'page')
             await page.locator('.mobile-menu summary').click()
             await page.screenshot({ path: `tmp/publishers-mobile-${theme}-${width}.png`, fullPage: true })
         }
